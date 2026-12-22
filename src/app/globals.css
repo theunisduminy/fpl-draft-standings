@@ -109,6 +109,18 @@
   --color-destructive-foreground: hsl(var(--destructive-foreground));
   --color-positive: hsl(var(--positive));
   --color-negative: hsl(var(--negative));
+
+  /* The brand and surface colours the components paint with, as exact hex
+     values. Several sit one step from an HSL token above (`--color-positive` is
+     #75fa94, not #75fa95), so they are kept separate rather than merged. */
+  --color-brand-cyan: #00edfd;
+  --color-brand-green: #75fa95;
+  --color-brand-red: #f87171;
+  --color-brand-pink: #ff8fa3;
+  --color-brand-ink: #310639;
+  --color-surface: #2a0d33;
+  --color-surface-inset: #1a0520;
+  --color-surface-hover: #3d1a4d;
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
@@ -154,7 +166,7 @@
 
      The values are carried over unchanged, so this moves where the palette
      lives without moving what it looks like. `--color-rank-ink` is the dark
-     ink the light chips need; it is close to `--background` but not equal to
+     ink the chips need; it is close to `--background` but not equal to
      it, and matching it exactly is what keeps the chips identical.
 
      Distinct from `--color-heat-*` and `--color-versus-*` on purpose: those
@@ -206,27 +218,6 @@
   /* A drawer's curve (vaul's): fast out of the gate, long soft landing. The
      phone menu opens on it; see `MobileNav`. */
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-
-  --animate-accordion-down: accordion-down 0.2s ease-out;
-  --animate-accordion-up: accordion-up 0.2s ease-out;
-
-  @keyframes accordion-down {
-    from {
-      height: 0;
-    }
-    to {
-      height: var(--radix-accordion-content-height);
-    }
-  }
-
-  @keyframes accordion-up {
-    from {
-      height: var(--radix-accordion-content-height);
-    }
-    to {
-      height: 0;
-    }
-  }
 }
 
 html,

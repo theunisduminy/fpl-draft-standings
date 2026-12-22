@@ -85,7 +85,7 @@ export function PositionStatsCard({
   ];
 
   return (
-    <Card className='h-full border-white/10 bg-[#2a0d33]'>
+    <Card className='h-full border-white/10 bg-surface'>
       <CardHeader className='pb-3'>
         <CardTitle className='text-base text-white md:text-lg'>
           Position statistics
@@ -103,7 +103,7 @@ export function PositionStatsCard({
           {keyStats.map((stat) => (
             <div
               key={stat.label}
-              className='rounded-md bg-[#1a0520] p-3 text-center'
+              className='rounded-md bg-surface-inset p-3 text-center'
             >
               <div className='mb-1 flex items-center justify-center gap-1'>
                 {stat.icon}
@@ -169,7 +169,7 @@ export function PositionStatsCard({
             <p className='text-sm text-amber-400'>
               <span className='font-bold'>{stats.rumblerCount}</span> Rumbler
               {stats.rumblerCount !== 1 ? 's' : ''}
-              <span className='ml-2 text-xs text-white/40'>
+              <span className='ml-2 text-xs text-muted-foreground'>
                 (rumbler: last in the gameweek)
               </span>
             </p>

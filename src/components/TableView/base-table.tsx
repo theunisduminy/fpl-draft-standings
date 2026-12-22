@@ -165,7 +165,7 @@ export function BaseTable<T extends Record<string, any>>({
   // boundary and src/app/error.tsx. See agents/FRONTEND.md.
   if (data.length === 0) {
     return (
-      <Card className='w-full border-white/10 bg-[#2a0d33]'>
+      <Card className='w-full border-white/10 bg-surface'>
         <CardHeader className='pb-2'>
           <CardTitle className='text-lg text-white'>{title}</CardTitle>
           {subtitle && (
@@ -197,7 +197,7 @@ export function BaseTable<T extends Record<string, any>>({
       {children}
 
       <Card
-        className={`overflow-hidden border-white/10 bg-[#2a0d33] ${tableClassName || ''}`}
+        className={`overflow-hidden border-white/10 bg-surface ${tableClassName || ''}`}
       >
         {/* No scroll container. The table is `table-fixed` and every column
             width is a percentage, so it cannot be wider than the card — and a

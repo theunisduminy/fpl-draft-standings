@@ -19,7 +19,7 @@ export function ProfileSkeleton() {
     <div className='space-y-6'>
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
         {Array.from({ length: 4 }).map((_, card) => (
-          <Card key={card} className='border-white/10 bg-[#2a0d33]'>
+          <Card key={card} className='border-white/10 bg-surface'>
             <CardContent className='space-y-2 pt-4 md:pt-6'>
               <SkeletonText size='label' width='sm' />
               <SkeletonText size='title' width='md' />
@@ -29,7 +29,7 @@ export function ProfileSkeleton() {
       </div>
 
       <div className='grid gap-4 lg:grid-cols-3'>
-        <Card className='border-white/10 bg-[#2a0d33] lg:col-span-2'>
+        <Card className='border-white/10 bg-surface lg:col-span-2'>
           <CardHeader className='flex-row items-center justify-between space-y-0'>
             <SkeletonText size='title' width='sm' />
             <Skeleton className='h-9 w-24 rounded-md' />
@@ -42,7 +42,7 @@ export function ProfileSkeleton() {
           </CardContent>
         </Card>
 
-        <Card className='border-white/10 bg-[#2a0d33]'>
+        <Card className='border-white/10 bg-surface'>
           <CardHeader>
             <SkeletonText size='title' width='sm' />
           </CardHeader>

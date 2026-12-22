@@ -239,9 +239,9 @@ export function HeadToHeadGrid({
  * while it lived in here as an untested helper.
  */
 const VERSUS_SHADE: Record<VersusBand, string> = {
-  strong: 'bg-versus-strong',
-  good: 'bg-versus-good',
+  strong: 'bg-versus-strong text-primary-foreground',
+  good: 'bg-versus-good text-primary-foreground',
   even: 'bg-versus-even',
   poor: 'bg-versus-poor',
-  weak: 'bg-versus-weak',
+  weak: 'bg-versus-weak text-primary-foreground',
 };

@@ -91,7 +91,7 @@ export default async function PlayerStatistics({ params }: PageProps) {
       action={
         <Badge
           variant='outline'
-          className='w-fit border-[#00edfd]/30 bg-[#00edfd]/10 text-[#00edfd]'
+          className='w-fit border-brand-cyan/30 bg-brand-cyan/10 text-brand-cyan'
         >
           <User className='mr-1 h-3 w-3' />
           {profile.team_name}

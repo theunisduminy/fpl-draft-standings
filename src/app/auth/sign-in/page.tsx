@@ -68,7 +68,7 @@ export default async function SignInPage({
           </p>
         </div>
 
-        <Card className='border-white/10 bg-[#2a0d33]'>
+        <Card className='border-white/10 bg-surface'>
           <CardContent className='space-y-5 pt-4 md:pt-6'>
             <p className='text-center text-sm text-white/60'>
               Sign in with the Google account that is on the league list.
@@ -97,7 +97,7 @@ export default async function SignInPage({
               className='w-full'
             />
 
-            <p className='text-center text-xs text-white/40'>
+            <p className='text-center text-xs text-muted-foreground'>
               Signed in and still seeing this page. Your email address is not
               linked to a manager yet. Ask the league admin to add you.
             </p>

@@ -5,9 +5,6 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 
 // Components and Style
 import './globals.css';
-import '@fortawesome/fontawesome-svg-core/styles.css';
-import { config } from '@fortawesome/fontawesome-svg-core';
-config.autoAddCss = false;
 
 // Fonts & Head
 const inter = Inter({
@@ -56,7 +53,7 @@ export default function RootLayout({
       lang='en'
       className={`${inter.variable} h-full scroll-smooth antialiased`}
     >
-      <body className='flex min-h-screen flex-col bg-[#1a0520] text-white antialiased'>
+      <body className='flex min-h-screen flex-col bg-surface-inset text-foreground antialiased'>
         {/* Navigation is deliberately NOT here — it lives in `AppChrome`, which
             `(app)/layout.tsx` wraps every real page in. `/auth/sign-in` renders
             against this layout alone, so a signed-out visitor gets the fonts,

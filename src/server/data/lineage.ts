@@ -96,7 +96,8 @@ export async function readDraftPicks(): Promise<DraftPickRow[]> {
  * Refuses an empty row set with a log and writes nothing — the
  * `storeFinalisedGameweeks` refusal precedent. There is nothing provisional
  * to check here beyond emptiness: finalisation authority stays with
- * `deriveSeasonState()`, and the caller only seeds a started draft id.
+ * `deriveSeasonState()`, and the caller only passes the whole record of a
+ * completed draft — see `planDraftSeeds`.
  */
 export async function seedDraftPicks(
   rows: DraftPickSeedRow[],

@@ -163,7 +163,7 @@ export default function MobileNav() {
                     {isActive && (
                       <span
                         aria-hidden='true'
-                        className='absolute top-3 bottom-3 left-0 w-[3px] rounded-full bg-gradient-to-b from-[#00edfd] to-[#75fa95]'
+                        className='absolute top-3 bottom-3 left-0 w-[3px] rounded-full bg-gradient-to-b from-brand-cyan to-brand-green'
                       />
                     )}
                     <Icon
@@ -255,7 +255,7 @@ function MenuCard({
       <div className='mx-2 flex h-14 shrink-0 items-center gap-2.5 border-b border-white/10 px-3'>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src='/better-draft.png' alt='' className='h-7 w-auto' />
-        <span className='bg-gradient-to-r from-[#00edfd] to-[#75fa95] bg-clip-text text-base font-bold tracking-tight text-transparent'>
+        <span className='bg-gradient-to-r from-brand-cyan to-brand-green bg-clip-text text-base font-bold tracking-tight text-transparent'>
           Better Draft
         </span>
       </div>

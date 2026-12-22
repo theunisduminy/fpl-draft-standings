@@ -47,7 +47,7 @@ export default function HeaderNav() {
   const isProfile = pathname === '/profile';
 
   return (
-    <header className='z-40 rounded-b-xl bg-gradient-to-t from-[#00edfd] from-10% to-[#75fa95] shadow-lg md:sticky md:top-0 lg:hidden'>
+    <header className='z-40 rounded-b-xl bg-gradient-to-t from-brand-cyan from-10% to-brand-green shadow-lg md:sticky md:top-0 lg:hidden'>
       <div className='mx-auto max-w-7xl px-4 sm:px-6 lg:px-8'>
         <div className='flex h-16 items-center justify-between'>
           <Link
@@ -59,7 +59,7 @@ export default function HeaderNav() {
               src='/better-draft.png'
               alt=''
             />
-            <span className='text-lg font-bold tracking-tight text-[#310639] md:text-xl'>
+            <span className='text-lg font-bold tracking-tight text-brand-ink md:text-xl'>
               Better Draft
             </span>
           </Link>
@@ -79,8 +79,8 @@ export default function HeaderNav() {
                     aria-current={isActive ? 'page' : undefined}
                     className={`relative rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none ${
                       isActive
-                        ? 'bg-[#310639] text-white'
-                        : 'text-[#310639] hover:bg-[#310639]/10'
+                        ? 'bg-brand-ink text-white'
+                        : 'text-brand-ink hover:bg-brand-ink/10'
                     }`}
                   >
                     {link.name}
@@ -99,8 +99,8 @@ export default function HeaderNav() {
               className={cn(
                 'flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',
                 isProfile
-                  ? 'bg-[#310639] text-white'
-                  : 'bg-[#310639]/10 text-[#310639] hover:bg-[#310639]/20',
+                  ? 'bg-brand-ink text-white'
+                  : 'bg-brand-ink/10 text-brand-ink hover:bg-brand-ink/20',
               )}
             >
               <User className='h-5 w-5' />

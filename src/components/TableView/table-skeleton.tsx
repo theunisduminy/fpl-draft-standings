@@ -87,7 +87,7 @@ export function TableSkeleton({
 
   return (
     <div className='w-full space-y-4'>
-      <Card className='overflow-hidden border-white/10 bg-[#2a0d33]'>
+      <Card className='overflow-hidden border-white/10 bg-surface'>
         <CardContent className='p-0'>
           <Table className='w-full table-fixed'>
             <TableHeader>

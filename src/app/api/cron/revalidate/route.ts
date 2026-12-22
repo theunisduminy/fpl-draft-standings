@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 
 import type {
   DraftBootstrap,
+  DraftChoice,
   ElementCode,
   ElementId,
   ElementStatus,
@@ -23,12 +24,12 @@ import {
 import { upsertTeams } from '@/server/data/pl-teams';
 import {
   buildCodeByElement,
-  draftForGameweek,
+  ownershipSpeaksFor,
+  planDraftSeeds,
   snapshotDueGameweeks,
-  toDraftPickRows,
   toOwnershipSnapshotRows,
 } from '@/utils/draft-lineage';
-import { getElementLookup } from '@/utils/draft-elements';
+import { ensureCovers, getElementLookup } from '@/utils/draft-elements';
 import {
   fetchUpstream,
   fplApi,
@@ -40,7 +41,7 @@ import { toElementRows, toTeamRows } from '@/utils/reference-mapping';
 import { clearCache } from '@/utils/cache';
 import { computeSeasonUncached, getGameweekData } from '@/utils/gameweek-data';
 import type { FinalisationGateReport } from '@/utils/gameweek-data';
-import { fetchDraftChoices, getSquads } from '@/utils/squads';
+import { getSquads } from '@/utils/squads';
 import { getPremierLeagueTeams } from '@/utils/pl-teams';
 
 /**
@@ -65,6 +66,18 @@ import { getPremierLeagueTeams } from '@/utils/pl-teams';
  * enough and there is no nonce. It is no longer *free* to replay, though, so
  * there is a single-flight guard below.
  */
+
+/**
+ * Seconds the platform allows one invocation. The default (15s) killed this
+ * job twice: the bootstrap's own bound is longer than that.
+ *
+ * Healthy runs take seconds. The bootstrap is the longest single bound, at
+ * 10s twice plus a second's pause, and every other upstream read is 10s twice.
+ * A broad upstream outage can still outrun 60s across the sequential steps;
+ * the run is then killed and the next tick retries, every write being
+ * idempotent.
+ */
+export const maxDuration = 60;
 
 /**
  * Every cache `cachedRead` owns, tagged with its own key.
@@ -129,8 +142,8 @@ let inFlight: { run: Promise<StepResult[]>; startedAt: number } | null = null;
  * How long a run may plausibly be in flight before the slot holding it is read
  * as abandoned rather than busy.
  *
- * Ten minutes is far past any real run — the platform caps an invocation long
- * before this — and far short of the three-hour cron interval, so it can never
+ * Ten minutes is far past any real run — the platform caps an invocation at
+ * `maxDuration` — and far short of the three-hour cron interval, so it can never
  * let two genuine runs overlap. It only ever unsticks a slot nothing is
  * working on.
  */
@@ -327,7 +340,7 @@ async function syncReferenceTables(): Promise<string> {
 }
 
 /** How long one attempt at the 850 KB payload may take before it is abandoned. */
-const BOOTSTRAP_TIMEOUT_MS = 20_000;
+const BOOTSTRAP_TIMEOUT_MS = 10_000;
 /** Attempts, not retries: one immediate retry after the first failure. */
 const BOOTSTRAP_ATTEMPTS = 2;
 const BOOTSTRAP_RETRY_DELAY_MS = 1_000;
@@ -532,12 +545,21 @@ async function syncLineage(
   const lookup = await getElementLookup();
 
   // Stable codes are the join key everywhere lineage persists. The lookup
-  // resolves them, and anything it cannot resolve is dropped by the mapping
-  // helpers rather than stored with a null code.
+  // resolves them; what it cannot resolve is dropped from a snapshot, and
+  // holds back a whole draft seed.
   const codeOf = (element: ElementId): ElementCode | null =>
     lookup.describe(element).code;
 
-  const seeded = await seedUnseededDrafts(details, codeOf, leagueId);
+  // Caught rather than left to throw: a failed seed must not cost this run
+  // its snapshots. It still fails the step, below.
+  const seeding = await seedUnseededDrafts(details, leagueId).catch((error) => {
+    console.error('[cron] seeding draft picks failed.', error);
+
+    return {
+      ok: false,
+      detail: `draft seed failed: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  });
 
   // Coverage beyond this run's diff: a coinciding lineage failure — the
   // writes succeeded but the snapshots did not — leaves the next run an
@@ -587,82 +609,95 @@ async function syncLineage(
     leagueId,
   );
 
-  return `${seeded}; ${snapshottedResult}`;
+  const detail = `${seeding.detail}; ${snapshottedResult}`;
+
+  if (!seeding.ok) throw new Error(detail);
+
+  return detail;
 }
 
 /**
- * Seed the frozen draft record, once per draft id.
+ * Seed the frozen draft record, once per completed draft id.
  *
- * The guard keys on the upstream draft id, not on row count: a populated table
- * is never re-synced, while a newly started draft (the GW24 re-draft) still
- * seeds when its id appears. An empty choices response seeds nothing and
- * deletes nothing — against a populated table that is the draft board surviving
- * an upstream wipe; against an empty one the next run simply retries.
+ * The guard keys on the upstream draft id, not on row count: a seeded draft is
+ * never re-synced, while the GW24 re-draft still seeds when it completes. Which
+ * drafts may be stored is `planDraftSeeds`'s decision. An empty choices
+ * response seeds nothing and deletes nothing.
+ *
+ * `ok` is false when choices are there but could not be stored, so a monitor
+ * hears about it while upstream still serves them.
  */
 async function seedUnseededDrafts(
   details: LeagueDetails,
-  codeOf: (element: ElementId) => ElementCode | null,
   leagueId: number,
-): Promise<string> {
-  const started = details.league.drafts.filter((draft) => draft.draft_started);
-
-  if (started.length === 0) return 'no started drafts to seed';
-
-  const stored = await readDraftPicks();
-  const seededIds = new Set(stored.map((pick) => pick.draftId));
-  const unseeded = started.filter((draft) => !seededIds.has(draft.id));
-
-  if (unseeded.length === 0) {
-    return `${started.length} started draft(s) already seeded`;
-  }
-
-  if (unseeded.length > 1) {
-    // Ambiguous, so refused: the choices endpoint is league-scoped, and with
-    // two unseeded drafts nothing says which draft the payload belongs to.
-    // The seed is first-write-wins permanent, so guessing wrong freezes one
-    // draft's record under the other's picks forever. An operator seeds by
-    // hand once the payload's draft is known; the drafts stay unseeded and
-    // retry (into this same refusal) until then.
-    console.error(
-      `[cron] ${unseeded.length} unseeded drafts ` +
-        `(${unseeded.map((draft) => `#${draft.id}@GW${draft.event}`).join(', ')}); ` +
-        'refusing to seed from one league-scoped choices payload.',
-    );
-
-    return `${unseeded.length} draft(s) left unseeded (ambiguous choices payload)`;
-  }
-
-  // Once: the choices endpoint is league scoped, not draft scoped, so every
-  // unseeded draft is attributed the same list.
-  const choices = await fetchDraftChoices(leagueId);
-
-  if (choices.length === 0) {
-    return `choices empty; ${unseeded.length} draft(s) left unseeded`;
-  }
-
-  const codeByElement = buildCodeByElement(
-    choices.map((choice) => choice.element),
-    codeOf,
+): Promise<{ ok: boolean; detail: string }> {
+  const completed = details.league.drafts.filter(
+    (draft) => draft.draft_completed,
   );
 
-  let written = 0;
-
-  for (const draft of unseeded) {
-    const rows = toDraftPickRows(choices, {
-      leagueId,
-      draftId: draft.id,
-      draftEvent: draft.event,
-      codeByElement,
-    });
-
-    // Nothing resolvable (no codes): inserting an empty set would write
-    // nothing anyway, and the draft stays unseeded for the next run.
-    if (rows.length === 0) continue;
-
-    written += await seedDraftPicks(rows);
+  if (completed.length === 0) {
+    return { ok: true, detail: 'no completed drafts to seed' };
   }
 
-  return `seeded ${written} pick(s) across ${unseeded.length} draft(s)`;
+  const stored = await readDraftPicks();
+  const seededDraftIds = new Set(stored.map((pick) => pick.draftId));
+
+  if (completed.every((draft) => seededDraftIds.has(draft.id))) {
+    return {
+      ok: true,
+      detail: `${completed.length} completed draft(s) already seeded`,
+    };
+  }
+
+  // Not `fetchDraftChoices`, which reads a failure as "no choices". Read after
+  // `details`, so a draft that says it completed has all its rows here.
+  const body = await fetchUpstream<{ choices?: DraftChoice[] }>(
+    fplApi.draftChoices(leagueId),
+  );
+  const choices = body.choices ?? [];
+  const elements = choices.map((choice) => choice.element);
+  // A reference table behind on a new signing must not hold the seed back.
+  const lookup = await ensureCovers(await getElementLookup(), elements);
+
+  const plan = planDraftSeeds({
+    leagueId,
+    drafts: details.league.drafts,
+    choices,
+    seededDraftIds,
+    entries: details.league_entries.map((entry) => entry.entry_id),
+    codeByElement: buildCodeByElement(
+      elements,
+      (element) => lookup.describe(element).code,
+    ),
+  });
+
+  const parts: string[] = [];
+
+  for (const seed of plan.seeds) {
+    const written = await seedDraftPicks(seed.rows);
+    parts.push(`seeded ${written} pick(s) for draft #${seed.draftId}`);
+  }
+
+  for (const draftId of plan.empty) {
+    parts.push(`no choices upstream for draft #${draftId}`);
+  }
+
+  for (const { draftId, reason } of plan.refused) {
+    console.error(`[cron] draft #${draftId} left unseeded: ${reason}.`);
+    parts.push(`draft #${draftId} left unseeded (${reason})`);
+  }
+
+  if (plan.unattributed > 0) {
+    console.error(
+      `[cron] ${plan.unattributed} draft choice(s) name no draft; not seeding them.`,
+    );
+    parts.push(`${plan.unattributed} choice(s) with no draft id ignored`);
+  }
+
+  return {
+    ok: plan.refused.length === 0 && plan.unattributed === 0,
+    detail: parts.join(', '),
+  };
 }
 
 /**
@@ -671,8 +706,8 @@ async function seedUnseededDrafts(
  * `element-status` reflects the present, so snapshotting any other gameweek
  * would misattribute it: older ones outside the retry window are
  * unrecoverable and stay absent, and the in-flight one is never due. A
- * gameweek no draft covers is unattributable rather than an error, so it is
- * skipped and named.
+ * gameweek no draft covers, or one played before a draft that has since reset
+ * the squads, is skipped and named (see `ownershipSpeaksFor`).
  */
 async function snapshotNewlyFinalised(
   dueGameweeks: number[],
@@ -685,10 +720,10 @@ async function snapshotNewlyFinalised(
   }
 
   const attributable = dueGameweeks.filter((gameweek) => {
-    if (draftForGameweek(details.league.drafts, gameweek)) return true;
+    if (ownershipSpeaksFor(details.league.drafts, gameweek)) return true;
 
     console.error(
-      `[cron] GW${gameweek} is finalised but no draft covers it; leaving it unsnapshotted.`,
+      `[cron] GW${gameweek} is finalised but current ownership cannot speak for it; leaving it unsnapshotted.`,
     );
 
     return false;

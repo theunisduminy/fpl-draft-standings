@@ -82,7 +82,7 @@ export function SquadPicker({
         {rightSquad ? (
           <SquadCard squad={rightSquad} />
         ) : (
-          <p className='rounded-xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-white/40'>
+          <p className='rounded-xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-muted-foreground'>
             Choose a manager to compare against.
           </p>
         )}
@@ -135,7 +135,7 @@ function ManagerSelect({
           >
             <span className='flex w-full min-w-0 flex-col items-start'>
               <span className='w-full truncate'>{squad.teamName}</span>
-              <span className='w-full truncate text-xs text-white/40'>
+              <span className='w-full truncate text-xs text-muted-foreground'>
                 {squad.managerName}
               </span>
             </span>
