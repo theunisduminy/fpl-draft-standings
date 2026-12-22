@@ -108,7 +108,7 @@ export function ViewTeamDrawer({ view }: { view: ViewTeam }) {
       onOpenChange={(open) => !open && view.close()}
       direction={isDesktop ? 'right' : 'bottom'}
     >
-      <DrawerContent className='border-white/10 bg-[#1a0520] md:max-h-none'>
+      <DrawerContent className='border-white/10 bg-surface-inset md:max-h-none'>
         <DrawerHeader className='relative border-b border-white/10 px-6 pt-2 pb-4 text-left md:pt-4'>
           <DrawerTitle className='text-white'>
             {view.target?.playerName ?? 'Team sheet'}
@@ -206,7 +206,7 @@ function SquadList({
 
   return (
     <div className='space-y-2'>
-      <h3 className='text-xs font-semibold tracking-wider text-white/40 uppercase'>
+      <h3 className='text-xs font-semibold tracking-wider text-muted-foreground uppercase'>
         {title}
       </h3>
       <ul className='divide-y divide-white/5'>
@@ -228,13 +228,13 @@ function SquadList({
                 >
                   {player.name}
                 </p>
-                <p className='text-xs text-white/40'>{player.club}</p>
+                <p className='text-xs text-muted-foreground'>{player.club}</p>
               </div>
             </div>
             <span
               className={cn(
                 'shrink-0 text-sm font-bold tabular-nums',
-                muted ? 'text-white/40' : 'text-white',
+                muted ? 'text-muted-foreground' : 'text-white',
               )}
             >
               {player.points}

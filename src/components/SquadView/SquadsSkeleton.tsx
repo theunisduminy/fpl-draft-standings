@@ -24,7 +24,7 @@ export function SquadsSkeleton() {
 
 function SquadCardSkeleton() {
   return (
-    <Card className='border-white/10 bg-[#2a0d33]'>
+    <Card className='border-white/10 bg-surface'>
       <div className='flex flex-col space-y-1.5 p-4 pb-3 md:p-6 md:pb-3'>
         <div className='flex items-start justify-between gap-3'>
           <div className='space-y-1.5'>

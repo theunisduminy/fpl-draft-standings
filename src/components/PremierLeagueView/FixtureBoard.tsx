@@ -148,7 +148,7 @@ function Scoreline({
           {fixture.homeScore} – {fixture.awayScore}
         </span>
         {fixture.status === 'L' && fixture.clockLabel && (
-          <span className='text-[10px] font-semibold text-[#75fa95]'>
+          <span className='text-[10px] font-semibold text-brand-green'>
             {fixture.clockLabel}
           </span>
         )}
@@ -191,5 +191,5 @@ function outcomeWeight(fixture: PlFixture, side: 'H' | 'A'): string {
 
   return fixture.outcome === side
     ? 'font-semibold text-white'
-    : 'text-white/45';
+    : 'text-muted-foreground';
 }

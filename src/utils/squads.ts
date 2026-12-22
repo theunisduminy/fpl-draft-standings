@@ -1,7 +1,5 @@
 import {
   POSITION_ORDER,
-  asElementId,
-  asEntryId,
   type DraftChoice,
   type ElementCode,
   type ElementId,
@@ -15,7 +13,12 @@ import {
 import { fetchUpstream, fplApi, getLeagueId } from './fpl-api';
 import { fetchLeagueDetails } from './league';
 import { ensureCovers, getElementLookup } from './draft-elements';
-import { missingElements } from './reference-mapping';
+import {
+  acquisitionFor,
+  draftInForce,
+  draftRecord,
+  type Acquisition,
+} from './draft-lineage';
 import { readDraftPicks } from '@/server/data/lineage';
 import { cachedRead } from './cache';
 
@@ -34,13 +37,7 @@ import { cachedRead } from './cache';
 const CACHE_KEY = 'squads';
 const CACHE_TTL_SECONDS = 900; // 15 min — waivers move players, but not often
 
-export type Acquisition =
-  /** Drafted by this manager, and still theirs. */
-  | { kind: 'drafted'; round: number; pick: number; wasAuto: boolean }
-  /** Drafted by somebody else — so it changed hands. */
-  | { kind: 'acquired'; draftedRound: number }
-  /** Never drafted at all: picked up from the free-agent pool. */
-  | { kind: 'free-agent' };
+export type { Acquisition };
 
 export interface SquadPlayer {
   element: ElementId;
@@ -86,80 +83,13 @@ export interface SquadsResponse {
 }
 
 /**
- * One stored draft pick, as the lineage DAL returns it.
+ * The draft choices, or `[]` if upstream has none to give.
  *
- * Named through the reader rather than imported so this module does not take
- * a second opinion on the row shape: whatever `readDraftPicks` resolves to an
- * array of is what provenance joins against.
+ * Missing choices are not an error — upstream has none before a draft, and was
+ * seen serving none months after one — and a squad view without provenance is
+ * more use than one that throws.
  */
-type StoredDraftPick = Awaited<ReturnType<typeof readDraftPicks>>[number];
-
-/**
- * The draft choices for the provenance join, database first.
- *
- * Stored picks win when they cover every owned element; anything else — an
- * empty table pre-seed, an unreadable one mid-outage, a table missing one
- * owned element — falls the whole read back to live choices rather than
- * rendering a partial record. Live choices are therefore fetched only on that
- * fallback path, never alongside a covering table.
- *
- * The join semantics below are exactly today's: a stored row becomes the same
- * `DraftChoice` shape the live endpoint would have given, so `toSquadPlayer`
- * cannot tell which source answered.
- */
-async function resolveChoices(
-  leagueId: number,
-  stored: StoredDraftPick[],
-  owned: ReadonlySet<ElementId>,
-): Promise<Map<ElementId, DraftChoice>> {
-  const storedByElement = new Map(stored.map((pick) => [pick.elementId, pick]));
-  const covers =
-    stored.length > 0 &&
-    missingElements((element) => storedByElement.has(element), [...owned])
-      .length === 0;
-
-  if (covers) {
-    return new Map(
-      stored.map((pick) => [
-        asElementId(pick.elementId),
-        {
-          element: asElementId(pick.elementId),
-          entry: asEntryId(pick.entry),
-          round: pick.round,
-          pick: pick.pick,
-          index: pick.draftIndex,
-          was_auto: pick.wasAuto,
-          seconds_to_pick: pick.secondsToPick,
-        } satisfies DraftChoice,
-      ]),
-    );
-  }
-
-  if (stored.length > 0) {
-    console.error(
-      '[squads] stored draft picks do not cover every owned element; falling back to live choices.',
-    );
-  }
-
-  return new Map(
-    (await fetchDraftChoices(leagueId)).map((choice) => [
-      choice.element,
-      choice,
-    ]),
-  );
-}
-
-/**
- * The draft choices, or `[]` if the draft has not run.
- *
- * Missing choices are not an error — pre-draft the squads are simply empty,
- * and a squad view that renders "not drafted yet" is more use than one that
- * throws. Now also the fallback behind the stored-picks read above, and the
- * seed read for the cron lineage step.
- */
-export async function fetchDraftChoices(
-  leagueId: number,
-): Promise<DraftChoice[]> {
+async function fetchDraftChoices(leagueId: number): Promise<DraftChoice[]> {
   try {
     const body = await fetchUpstream<{ choices?: DraftChoice[] }>(
       fplApi.draftChoices(leagueId),
@@ -214,40 +144,24 @@ async function computeSquads(): Promise<SquadsResponse> {
   const ownedElements = [...owned.values()].flat();
   const lookup = await ensureCovers(initialLookup, ownedElements);
 
-  // Provenance is database first: stored picks drive the join when they cover
-  // every owned element, and live choices are read only while the table cannot
-  // answer — empty, unreadable, or missing one owned element. The fallback is
-  // whole-read rather than per-element, so a gap never renders one `free-agent`
-  // hole in an otherwise drafted squad. This is the deliberate inverse of the
-  // reference-table trust direction: picks are a record, not an accelerator.
-  const choiceByElement = await resolveChoices(
-    leagueId,
-    storedPicks ?? [],
-    new Set<ElementId>(ownedElements),
-  );
+  // Provenance comes from the draft that current squads started from, and no
+  // other: see `draftRecord`. Live choices are read only while nothing is
+  // stored for it. An owned element absent from the record is a free agent,
+  // which is normal all season and no reason to doubt the record.
+  const { drafts } = league.league;
+  const draft = draftInForce(drafts);
+  const stored = storedPicks ?? [];
+  const live =
+    draft && !stored.some((pick) => pick.draftId === draft.id)
+      ? await fetchDraftChoices(leagueId)
+      : [];
+  const record = draft ? draftRecord({ draft, drafts, stored, live }) : null;
 
   function toSquadPlayer(element: ElementId, owner: EntryId): SquadPlayer {
-    const choice = choiceByElement.get(element);
-
-    let acquisition: Acquisition;
-
-    if (!choice) {
-      acquisition = { kind: 'free-agent' };
-    } else if (choice.entry === owner) {
-      acquisition = {
-        kind: 'drafted',
-        round: choice.round,
-        pick: choice.pick,
-        wasAuto: choice.was_auto,
-      };
-    } else {
-      acquisition = { kind: 'acquired', draftedRound: choice.round };
-    }
-
     return {
       element,
       ...lookup.describe(element),
-      acquisition,
+      acquisition: acquisitionFor(record, element, owner),
     };
   }
 

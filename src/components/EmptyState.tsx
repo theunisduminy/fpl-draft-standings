@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
  */
 export function EmptyState({ children }: { children: React.ReactNode }) {
   return (
-    <Card className='w-full border-white/10 bg-[#2a0d33]'>
+    <Card className='w-full border-white/10 bg-surface'>
       <CardContent className='p-6 text-center text-sm text-white/60'>
         {children}
       </CardContent>

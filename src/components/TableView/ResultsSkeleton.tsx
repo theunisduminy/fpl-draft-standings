@@ -16,14 +16,14 @@ export function ResultsSkeleton() {
 
       <TableSkeleton columns={5} rows={8} />
 
-      <Card className='border-white/10 bg-[#2a0d33]'>
+      <Card className='border-white/10 bg-surface'>
         <div className='flex flex-col space-y-1.5 p-6 pb-3'>
           <SkeletonText size='title' width='md' />
         </div>
         <CardContent>
           <div className='grid grid-cols-2 gap-3 md:grid-cols-4'>
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className='rounded-lg bg-[#1a0520] p-3'>
+              <div key={i} className='rounded-lg bg-surface-inset p-3'>
                 <div className='mb-1 flex items-center gap-2'>
                   <Skeleton className='h-4 w-4 shrink-0 rounded' />
                   <SkeletonText size='label' width='sm' />

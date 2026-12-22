@@ -39,7 +39,7 @@ export default function RumblerDataCards({
 
   if (gameweekData.length === 0) {
     return (
-      <Card className='w-full border-white/10 bg-[#2a0d33]'>
+      <Card className='w-full border-white/10 bg-surface'>
         <CardHeader>
           <CardTitle className='text-white'>Rumbler victim</CardTitle>
           <CardDescription className='text-white/60'>
@@ -76,7 +76,7 @@ export default function RumblerDataCards({
           selectedGameweek={activeGameweek}
           onSelectGameweek={setSelectedGameweek}
         />
-        <Card className='w-full border-white/10 bg-[#2a0d33]'>
+        <Card className='w-full border-white/10 bg-surface'>
           <CardHeader>
             <CardTitle className='text-white'>
               Gameweek {activeGameweek}
@@ -98,7 +98,7 @@ export default function RumblerDataCards({
         onSelectGameweek={setSelectedGameweek}
       />
 
-      <Card className='w-full overflow-hidden border-white/10 bg-[#2a0d33]'>
+      <Card className='w-full overflow-hidden border-white/10 bg-surface'>
         <CardHeader className='pb-3'>
           <div className='flex items-center justify-between'>
             <div className='flex items-center gap-2'>
@@ -132,7 +132,7 @@ export default function RumblerDataCards({
               return (
                 <div
                   key={index}
-                  className='flex items-center justify-between rounded-md bg-[#1a0520] p-3 transition-colors hover:bg-[#1a0520]/80'
+                  className='flex items-center justify-between rounded-md bg-surface-inset p-3 transition-colors hover:bg-surface-inset/80'
                 >
                   <div className='flex items-center gap-3'>
                     <Avatar className='h-10 w-10 border border-amber-500/30'>
@@ -152,7 +152,7 @@ export default function RumblerDataCards({
                   </div>
                   <Badge
                     variant='outline'
-                    className='border-white/10 bg-[#1a0520] text-xs text-white/60 tabular-nums'
+                    className='border-white/10 bg-surface-inset text-xs text-white/60 tabular-nums'
                   >
                     {count} rumblers
                   </Badge>

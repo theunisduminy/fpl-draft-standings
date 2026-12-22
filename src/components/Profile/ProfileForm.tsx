@@ -97,7 +97,7 @@ export function ProfileForm({
           aria-describedby={
             failedField === 'displayName' ? 'profile-form-message' : undefined
           }
-          className='w-full rounded-md border border-white/15 bg-[#1a0520] px-3 py-2 text-base text-white placeholder:text-white/30 md:text-sm'
+          className='w-full rounded-md border border-white/15 bg-surface-inset px-3 py-2 text-base text-white placeholder:text-muted-foreground md:text-sm'
         />
       </div>
 
@@ -118,13 +118,13 @@ export function ProfileForm({
                 ? 'profile-form-message'
                 : undefined
             }
-            className='h-auto w-full rounded-md border-white/15 bg-[#1a0520] px-3 py-2.5 text-base text-white md:text-sm'
+            className='h-auto w-full rounded-md border-white/15 bg-surface-inset px-3 py-2.5 text-base text-white md:text-sm'
           >
             {/* No crest here: `SelectValue` renders the chosen item's own
                 children, which already carry one. */}
             <SelectValue placeholder='Pick a club' />
           </SelectTrigger>
-          <SelectContent className='border-white/20 bg-[#1a0520]'>
+          <SelectContent className='border-white/20 bg-surface-inset'>
             {teams.map((plTeam) => (
               <SelectItem
                 key={plTeam.code}

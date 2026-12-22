@@ -94,7 +94,7 @@ export function GameweekSelector({
               key={gameweek}
               ref={gameweek === selectedGameweek ? selectedRef : undefined}
               value={String(gameweek)}
-              className='min-h-11 min-w-[70px] rounded-lg border border-white/20 bg-[#2a0d33] px-3 py-2 text-xs font-semibold text-white tabular-nums transition-colors duration-150 hover:border-[#00edfd]/50 hover:bg-[#3d1a4d] hover:text-[#00edfd] data-[state=on]:border-[#00edfd] data-[state=on]:bg-[#00edfd]/20 data-[state=on]:text-[#00edfd] md:text-sm'
+              className='min-h-11 min-w-[70px] rounded-lg border border-white/20 bg-surface px-3 py-2 text-xs font-semibold text-white tabular-nums transition-colors duration-150 hover:border-brand-cyan/50 hover:bg-surface-hover hover:text-brand-cyan data-[state=on]:border-brand-cyan data-[state=on]:bg-brand-cyan/20 data-[state=on]:text-brand-cyan md:text-sm'
             >
               GW {gameweek}
             </ToggleGroupItem>

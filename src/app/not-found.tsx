@@ -14,7 +14,7 @@ export default function NotFound() {
   return (
     <AppChrome>
       <div className='w-full py-8'>
-        <Card className='w-full border-white/10 bg-[#2a0d33]'>
+        <Card className='w-full border-white/10 bg-surface'>
           <CardContent className='flex flex-col items-center gap-4 p-8 text-center'>
             <h1 className='text-xl font-bold text-white'>Not found</h1>
             <p className='text-sm text-white/60'>

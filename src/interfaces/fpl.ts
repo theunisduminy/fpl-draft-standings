@@ -316,6 +316,13 @@ export interface DraftBootstrap {
  * is not necessarily who owns them now.
  */
 export interface DraftChoice {
+  /**
+   * `league.drafts[].id` — which draft the row belongs to. A season holds two,
+   * and the endpoint is league-scoped, so this is what tells them apart.
+   * Optional because upstream is unversioned: a row without it is attributed
+   * to no draft, never guessed.
+   */
+  draft?: number;
   element: ElementId;
   entry: EntryId;
   round: number;

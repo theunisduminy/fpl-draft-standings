@@ -28,10 +28,10 @@ export function SelectTable({
 }: SelectTableProps) {
   return (
     <Select onValueChange={onSelectChange}>
-      <SelectTrigger className='w-full border-white/20 bg-[#2a0d33] text-white md:w-[250px]'>
+      <SelectTrigger className='w-full border-white/20 bg-surface text-white md:w-[250px]'>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent className='border-white/20 bg-[#1a0520]'>
+      <SelectContent className='border-white/20 bg-surface-inset'>
         <SelectGroup>
           <SelectLabel className='text-white/50'>Standings view</SelectLabel>
           {options.map((option) => (

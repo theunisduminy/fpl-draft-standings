@@ -1,13 +1,16 @@
-import type {
-  DraftChoice,
-  DraftInfo,
-  ElementCode,
-  ElementId,
-  ElementStatus,
-  EntryId,
-  LeagueEntryId,
+import {
+  asElementId,
+  asEntryId,
+  type DraftChoice,
+  type DraftInfo,
+  type ElementCode,
+  type ElementId,
+  type ElementStatus,
+  type EntryId,
+  type LeagueEntryId,
 } from '@/interfaces/fpl';
 import type {
+  DraftPickRow,
   NewDraftPickRow,
   NewOwnershipSnapshotRow,
 } from '@/server/db/schema';
@@ -26,10 +29,11 @@ import type {
  * ## Why the selector exists
  *
  * The season holds two drafts: the August draft at `event` 1 and the re-draft
- * at `event` 24. The choices endpoint is league-scoped, not draft-scoped, so
- * nothing upstream says which draft a row came from — the only signal is the
- * draft's `event` against the gameweek being stored. `draftForGameweek` is
- * the one place that decision lives.
+ * at `event` 24. The choices endpoint is league-scoped, but each row names its
+ * draft (`draft`, equal to `league.drafts[].id`), so picks are attributed by
+ * that field alone. A gameweek carries no such field: which draft it was
+ * played under comes from the draft's `event`, and `draftForGameweek` is the
+ * one place that decision lives.
  */
 
 type DraftPickContext = {
@@ -120,12 +124,12 @@ export function toDraftPickRow(
 }
 
 /**
- * A choices payload to its seed rows, dropping choices whose element has no
+ * One draft's choices to their rows, dropping choices whose element has no
  * resolvable code rather than storing them with a null key.
  *
- * Attribution (which draft id and event these rows belong to) is the
- * caller's: it comes from `draftForGameweek`, not from the choices, which
- * carry no draft of their own.
+ * The caller passes only the choices belonging to this draft, and decides
+ * whether a shortened set may be stored at all — see `planDraftSeeds`, which
+ * never lets one through.
  */
 export function toDraftPickRows(
   choices: readonly DraftChoice[],
@@ -282,4 +286,209 @@ export function toOwnershipSnapshotRows(
 
     return row === null ? [] : [row];
   });
+}
+
+/**
+ * The draft whose picks current ownership started from: the completed draft
+ * with the latest `event`, or null before any has completed.
+ *
+ * Not `draftForGameweek(drafts, currentGameweek)`. The re-draft completes
+ * before its own gameweek starts, and squads change the moment it does.
+ */
+export function draftInForce(drafts: readonly DraftInfo[]): DraftInfo | null {
+  return draftForGameweek(
+    drafts.filter((draft) => Boolean(draft.draft_completed)),
+    Number.POSITIVE_INFINITY,
+  );
+}
+
+/**
+ * Whether present-tense ownership can still speak for a gameweek.
+ *
+ * A draft resets every squad, so once a later one has started, ownership says
+ * nothing about a gameweek played before it. Snapshotting it then would freeze
+ * February's squads as an earlier week's fact.
+ */
+export function ownershipSpeaksFor(
+  drafts: readonly DraftInfo[],
+  gameweek: number,
+): boolean {
+  const played = draftForGameweek(drafts, gameweek);
+
+  if (played === null) return false;
+
+  return !drafts.some(
+    (draft) => draft.draft_started && draft.event > played.event,
+  );
+}
+
+export interface DraftSeedPlan {
+  /** Drafts whose whole record is ready to store. */
+  seeds: { draftId: number; rows: NewDraftPickRow[] }[];
+  /** Drafts upstream holds no choices for. Nothing to do, and not a failure. */
+  empty: number[];
+  /** Drafts whose choices are there but cannot be stored whole. */
+  refused: { draftId: number; reason: string }[];
+  /** Choices naming no draft, which are attributed to none. */
+  unattributed: number;
+}
+
+/**
+ * Which drafts to seed now, and with what.
+ *
+ * The seed is first write wins and a seeded draft id is never revisited, so a
+ * partial record would be frozen for good. A draft is therefore stored whole
+ * or not at all: it must have completed, every choice must resolve to a code,
+ * and every league entry must hold the same number of picks.
+ *
+ * Each draft is judged on its own choices, so one that can no longer be seeded
+ * never blocks another.
+ */
+export function planDraftSeeds(args: {
+  leagueId: number;
+  drafts: readonly DraftInfo[];
+  choices: readonly DraftChoice[];
+  seededDraftIds: ReadonlySet<number>;
+  entries: readonly EntryId[];
+  codeByElement: ReadonlyMap<ElementId, ElementCode>;
+}): DraftSeedPlan {
+  const plan: DraftSeedPlan = {
+    seeds: [],
+    empty: [],
+    refused: [],
+    unattributed: args.choices.filter((choice) => choice.draft == null).length,
+  };
+
+  for (const draft of args.drafts) {
+    if (!draft.draft_completed || args.seededDraftIds.has(draft.id)) continue;
+
+    const choices = args.choices.filter((choice) => choice.draft === draft.id);
+
+    if (choices.length === 0) {
+      plan.empty.push(draft.id);
+      continue;
+    }
+
+    const reason = refusalFor(choices, args.entries, args.codeByElement);
+
+    if (reason !== null) {
+      plan.refused.push({ draftId: draft.id, reason });
+      continue;
+    }
+
+    plan.seeds.push({
+      draftId: draft.id,
+      rows: toDraftPickRows(choices, {
+        leagueId: args.leagueId,
+        draftId: draft.id,
+        draftEvent: draft.event,
+        codeByElement: args.codeByElement,
+      }),
+    });
+  }
+
+  return plan;
+}
+
+/** Why one draft's choices cannot be stored, or null if they can. */
+function refusalFor(
+  choices: readonly DraftChoice[],
+  entries: readonly EntryId[],
+  codeByElement: ReadonlyMap<ElementId, ElementCode>,
+): string | null {
+  const rounds = choices.length / entries.length;
+  const whole =
+    Number.isInteger(rounds) &&
+    entries.every(
+      (entry) =>
+        choices.filter((choice) => choice.entry === entry).length === rounds,
+    ) &&
+    // The primary key: a repeated index would be dropped silently on insert.
+    new Set(choices.map((choice) => choice.index)).size === choices.length;
+
+  if (!whole) {
+    return `${choices.length} choice(s) are not whole rounds for ${entries.length} entries`;
+  }
+
+  const unresolved = choices
+    .filter((choice) => !codeByElement.has(choice.element))
+    .map((choice) => choice.element);
+
+  return unresolved.length > 0
+    ? `no code for element(s) ${unresolved.join(', ')}`
+    : null;
+}
+
+/**
+ * The record of one draft, keyed by element: stored picks first, and the live
+ * choices only while nothing is stored for it. Null when neither has it, which
+ * means "not known", never "nobody was drafted".
+ *
+ * A live choice naming no draft is accepted only while a single draft has
+ * completed, where there is nothing to confuse it with.
+ */
+export function draftRecord(args: {
+  draft: DraftInfo;
+  drafts: readonly DraftInfo[];
+  stored: readonly DraftPickRow[];
+  live: readonly DraftChoice[];
+}): Map<ElementId, DraftChoice> | null {
+  const { draft, drafts } = args;
+  const stored = args.stored.filter((pick) => pick.draftId === draft.id);
+  const onlyCompleted =
+    drafts.filter((other) => other.draft_completed).length === 1;
+
+  const choices: readonly DraftChoice[] =
+    stored.length > 0
+      ? stored.map((pick) => ({
+          draft: pick.draftId,
+          element: asElementId(pick.elementId),
+          entry: asEntryId(pick.entry),
+          round: pick.round,
+          pick: pick.pick,
+          index: pick.draftIndex,
+          was_auto: pick.wasAuto,
+          seconds_to_pick: pick.secondsToPick,
+        }))
+      : args.live.filter(
+          (choice) =>
+            choice.draft === draft.id ||
+            (choice.draft == null && onlyCompleted),
+        );
+
+  return choices.length > 0
+    ? new Map(choices.map((choice) => [choice.element, choice]))
+    : null;
+}
+
+export type Acquisition =
+  /** Drafted by this manager, and still theirs. */
+  | { kind: 'drafted'; round: number; pick: number; wasAuto: boolean }
+  /** Drafted by somebody else — so it changed hands. */
+  | { kind: 'acquired'; draftedRound: number }
+  /** Not taken in the draft: picked up from the free-agent pool. */
+  | { kind: 'free-agent' }
+  /** There is no record of the draft in force, so nothing can be said. */
+  | { kind: 'unknown' };
+
+/** How an owned element reached its owner, according to one draft's record. */
+export function acquisitionFor(
+  record: ReadonlyMap<ElementId, DraftChoice> | null,
+  element: ElementId,
+  owner: EntryId,
+): Acquisition {
+  if (record === null) return { kind: 'unknown' };
+
+  const choice = record.get(element);
+
+  if (!choice) return { kind: 'free-agent' };
+
+  return choice.entry === owner
+    ? {
+        kind: 'drafted',
+        round: choice.round,
+        pick: choice.pick,
+        wasAuto: choice.was_auto,
+      }
+    : { kind: 'acquired', draftedRound: choice.round };
 }

@@ -18,7 +18,7 @@ Auth for the eight league members. Vitest, colocated `*.test.ts`.**
 
 | Component       | Choice                          | Version                                | Why                                                                                                                                                                               |
 | --------------- | ------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework       | Next.js (App Router, Turbopack) | `16.3.0`                               | Route handlers + Server Components on one runtime. Turbopack is the default builder in 16.                                                                                        |
+| Framework       | Next.js (App Router, Turbopack) | `16.5.3`                               | Route handlers + Server Components on one runtime. Turbopack is the default builder in 16.                                                                                        |
 | Runtime         | Node                            | `22.18.0`                              | Pinned in `.nvmrc`; CI reads it with `node-version-file`. Next 16 requires `>=20.9.0`.                                                                                            |
 | Language        | TypeScript                      | `5.9.3`                                | Type safety across the server/client boundary. Held at 5.x deliberately: TypeScript 7 (the native port) is out, but `eslint-plugin-react` and the Next plugin have not caught up. |
 | Package manager | pnpm                            | `10.28.2` (pinned in `packageManager`) | Deterministic via `pnpm-lock.yaml`. **Never** npm or yarn. Use `corepack pnpm` if your shell's pnpm is a different major.                                                         |
@@ -36,7 +36,6 @@ Auth for the eight league members. Vitest, colocated `*.test.ts`.**
 | Charts            | `recharts`                           | `3.10.1`          | Wrapped by `src/components/ui/chart.tsx`.                                                                             |
 | Class composition | `clsx` + `tailwind-merge` via `cn()` | `2.1.1` / `3.6.0` | `tailwind-merge` v3 is the v4-aware major.                                                                            |
 | Variants          | `class-variance-authority`           | `0.7.1`           | shadcn's variant mechanism.                                                                                           |
-| Icon set (legacy) | Font Awesome                         | `7.3.1`           | Used in the footer/nav. `@fortawesome/react-fontawesome` v3 is the FA7-compatible major.                              |
 
 UI conventions live in [`FRONTEND.md`](./FRONTEND.md). Read that before touching any UI.
 
@@ -50,7 +49,7 @@ UI conventions live in [`FRONTEND.md`](./FRONTEND.md). Read that before touching
 | Database                | Neon Postgres                                                                      | 18.4, `eu-central-1`                                                       | Serverless Postgres with branching. Holds immutable gameweek facts, the stale-tolerant reference accelerator (`draft_elements`, `pl_teams`), and data with no upstream source. |
 | Driver                  | `@neondatabase/serverless`                                                         | `1.1.0`                                                                    | HTTP driver — no connection pool to manage on serverless.                                                                                                                      |
 | ORM                     | Drizzle                                                                            | `0.45.2` (`drizzle-kit` `0.31.10`)                                         | Schema as typed code, SQL-shaped queries, migrations included.                                                                                                                 |
-| Auth                    | Neon Auth (managed Better Auth)                                                    | `@neondatabase/auth` `0.5.0-beta`                                          | Identity in our own database, and it branches with it. Beta — see below.                                                                                                       |
+| Auth                    | Neon Auth (managed Better Auth)                                                    | `@neondatabase/auth` `0.7.0-beta`                                          | Identity in our own database, and it branches with it. Beta — see below.                                                                                                       |
 | Cache                   | Postgres + `cachedRead` (process-local Map + Data Cache tags) + Next `fetch` cache | gameweeks forever / reference 6 h + revalidated every 3 h by the cron sync | Finished gameweeks and reference rows persist; the in-process layers die with the instance.                                                                                    |
 | Server-only enforcement | `server-only`                                                                      | `0.0.1`                                                                    | Build fails if a `src/server/**` module reaches a client bundle.                                                                                                               |
 
@@ -83,7 +82,7 @@ directly; `src/server/db/client.ts` is the only file that builds a db client. Fu
 | Component    | Choice               | Version                                         | Why                                                                                                    |
 | ------------ | -------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Linter       | ESLint (flat config) | `9.39.5`                                        | `eslint.config.mjs`. **Held at 9 deliberately** — see below.                                           |
-| Lint config  | `eslint-config-next` | `16.3.0`                                        | Ships native flat configs (`/core-web-vitals`, `/typescript`); no `FlatCompat` needed.                 |
+| Lint config  | `eslint-config-next` | `16.5.3`                                        | Ships native flat configs (`/core-web-vitals`, `/typescript`); no `FlatCompat` needed.                 |
 | Formatter    | Prettier             | `3.9.6` + `prettier-plugin-tailwindcss` `0.8.1` | `tailwindStylesheet` points at `src/app/globals.css` so v4 class sorting works.                        |
 | Type checker | `tsc --noEmit`       | bundled                                         | `pnpm typecheck`.                                                                                      |
 | Tests        | Vitest               | colocated `*.test.ts`                           | `pnpm test`. Pure rules only — scoring, season-state, reference-mapping, premier-league, chart-scales. |
@@ -123,7 +122,7 @@ points table stays in code — it is policy, not fact, and persisting derived sc
 mean a backfill every time it is tuned. Full reasoning:
 [`ARCHITECTURE.md`](./ARCHITECTURE.md#where-to-draw-the-persistence-line).
 
-**Neon Auth is beta, and that was a considered choice.** The package ships as `0.5.0-beta`
+**Neon Auth is beta, and that was a considered choice.** The package ships as `0.7.0-beta`
 and GA is "this quarter" with no firm date. Taken anyway because the requirements sit
 entirely inside the GA feature set (Next.js, Google OAuth, email OTP — no MFA, no real org
 model), and because **the escape hatch is cheap**: Neon Auth _is_ managed Better Auth, so if

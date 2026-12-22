@@ -156,7 +156,7 @@ export default function DraftResultsTable({
       <ViewTeamDrawer view={viewTeam} />
 
       {summaryStats && (
-        <Card className='border-white/10 bg-[#2a0d33]'>
+        <Card className='border-white/10 bg-surface'>
           <CardHeader className='pb-3'>
             {/* Sentence case, per the UI display rules in AGENTS.md. */}
             <CardTitle className='text-base text-white md:text-lg'>
@@ -180,12 +180,12 @@ export default function DraftResultsTable({
                 names={summaryStats.lowestScorers.map((p) => p.player_name)}
               />
               <StatCard
-                icon={<BarChart3 className='h-4 w-4 text-[#00edfd]' />}
+                icon={<BarChart3 className='h-4 w-4 text-brand-cyan' />}
                 label='Average'
                 value={`${summaryStats.average.toFixed(1)} pts`}
               />
               <StatCard
-                icon={<Minus className='h-4 w-4 text-[#75fa95]' />}
+                icon={<Minus className='h-4 w-4 text-brand-green' />}
                 label='Difference'
                 value={`${summaryStats.diff} pts`}
               />
@@ -213,7 +213,7 @@ function StatCard({
   // there is rarely room for both, so the names wrap under the value; the grid
   // stretches every card in a row to the tallest, so they still line up.
   return (
-    <div className='rounded-lg bg-[#1a0520] p-3'>
+    <div className='rounded-lg bg-surface-inset p-3'>
       <div className='mb-1 flex items-center gap-2'>
         {icon}
         <span className='text-xs text-white/50'>{label}</span>

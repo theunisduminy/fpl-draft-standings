@@ -374,26 +374,35 @@ The draft itself: 120 rows over 15 rounds, in pick order. Each carries `element`
 A historical record — it does **not** track later trades or waivers, so it is the wrong
 source for "who owns X now". Good for a draft-recap view.
 
-**Seed and guard (cron-owned).** `/api/cron/revalidate` seeds the frozen `draft_picks`
-record from this endpoint, once per started draft id in `league.drafts` — and the table,
-not this endpoint, is what the squads page reads once seeded:
+Each row also carries **`draft`, equal to `league.drafts[].id`**. The endpoint is
+league-scoped, so this is what separates the August draft from the GW24 re-draft.
+Verified on another league: all 90 rows had `draft: 34942`, matching its `drafts` entry.
 
-- The guard keys on the upstream **draft id**, not on row count: a populated table is
-  never re-synced, while a newly started draft (the GW24 re-draft) still seeds when its
-  id appears. Two unseeded drafts at once refuse loudly instead of guessing: the
-  choices payload is league-scoped, so nothing says which draft it belongs to,
-  and the seed is first-write-wins permanent.
-- An empty choices response seeds nothing and **deletes nothing**. Against a populated
-  table that is the draft board surviving an upstream wipe; against an empty one the
-  next run simply retries.
-- Choices whose element resolves to no stable `code` are dropped from the seed set
-  rather than stored with a null code.
+**The rows do not last.** On 2026-12-22 this league returned **0 choices**, although the
+August draft had completed. When they disappear is not known.
+
+**Seed and guard (cron-owned).** `/api/cron/revalidate` seeds the frozen `draft_picks`
+record from this endpoint, once per completed draft id, and the squads page reads the
+table first:
+
+- Only a draft with `draft_completed` set is seeded, from the rows whose `draft` is its id.
+  A seed taken mid-draft would be frozen partial: it is first write wins.
+- A draft is stored whole or not at all. Every league entry must hold the same number of
+  picks, and every element must resolve to a stable `code`. Otherwise the step fails, says
+  which draft and why, and the next run retries.
+- Drafts are independent: one with no rows upstream never blocks another.
+- A row with no `draft` is attributed to no draft, and the step detail counts them.
+- An empty choices response seeds nothing and **deletes nothing**.
+- The squads page uses only the latest **completed** draft. With picks stored for it, an
+  owned element absent from them is a free agent. Without, it reads this endpoint; if that
+  has nothing either, how a player was acquired is unknown.
 - Ownership snapshots are the sibling write in the same step: one ~581-row snapshot per
   **newly-finalised** gameweek, from a fresh `element-status` read in the same run —
   plus recent misses inside the retry window (`SNAPSHOT_RETRY_WINDOW_GAMEWEEKS` in
   `draft-lineage.ts`), so a coinciding lineage failure delays a snapshot instead of
   deleting it. Older gameweeks are unrecoverable from present-tense ownership and
-  stay absent.
+  stay absent. So does a gameweek played before a later draft that has since started,
+  because that draft reset the squads.
 
 ### `GET /api/bootstrap-static` (draft)
 
@@ -755,12 +764,13 @@ returns a different club or a different footballer.
 `/api/cron/revalidate` is the sync job: every three hours it refreshes
 `draft_elements` and `pl_teams` from the draft bootstrap, writes any newly
 finalised gameweek, then — in a sequential `lineage` step — seeds `draft_picks`
-for started drafts with no rows yet and snapshots ownership for the gameweeks
+for completed drafts with no rows yet and snapshots ownership for the gameweeks
 due one (the newly stored weeks plus recent misses inside the retry window —
 see Finalisation safety below), before expiring the cache tags, clearing the in-memory map and
 re-warming. A newly finalised gameweek is held for a second agreeing read first,
 so it is stored up to about one cycle later than it settles (see Finalisation
-safety below). Its caller is Vercel Cron rather than a person, so it authenticates
+safety below). The route exports `maxDuration = 60`, because the platform default of 15s
+is shorter than the bootstrap's own bound (10s, tried twice). Its caller is Vercel Cron rather than a person, so it authenticates
 with a constant-time bearer `CRON_SECRET` comparison and `src/proxy.ts` excludes
 `/api/cron` from the sign-in redirect. That exclusion buys authentication
 written by hand; it does not make the path public, and nothing else may be

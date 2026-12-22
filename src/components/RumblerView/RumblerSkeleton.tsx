@@ -19,7 +19,7 @@ export function RumblerSkeleton() {
       <div className='mt-4 w-full space-y-4'>
         <GameweekSelectorSkeleton />
 
-        <Card className='w-full overflow-hidden border-white/10 bg-[#2a0d33]'>
+        <Card className='w-full overflow-hidden border-white/10 bg-surface'>
           <div className='flex flex-col space-y-1.5 p-6 pb-3'>
             <div className='flex items-center justify-between'>
               <SkeletonText size='title' width='md' />
@@ -33,7 +33,7 @@ export function RumblerSkeleton() {
               {Array.from({ length: 1 }).map((_, i) => (
                 <div
                   key={i}
-                  className='flex items-center justify-between rounded-lg bg-[#1a0520] p-3'
+                  className='flex items-center justify-between rounded-lg bg-surface-inset p-3'
                 >
                   <div className='flex items-center gap-3'>
                     <Skeleton className='h-10 w-10 shrink-0 rounded-full' />

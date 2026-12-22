@@ -26,19 +26,19 @@ interface FormGuideProps {
  * One chip style per finishing position.
  *
  * The colours are theme tokens rather than raw utilities, so the rank palette
- * is a one-file change; the ink flips to dark on the light chips only. The
- * values are unchanged from the eight Tailwind shades this replaced — the
- * point was to move where they live, not what they look like.
+ * is a one-file change. The fills are unchanged from the eight Tailwind shades
+ * this replaced. Every chip takes the dark ink: white on ranks 4, 7 and 8 fell
+ * below 4.5:1.
  */
 const RANK_CLASSES: Record<number, string> = {
   1: 'bg-rank-1 text-rank-ink',
   2: 'bg-rank-2 text-rank-ink',
   3: 'bg-rank-3 text-rank-ink',
-  4: 'bg-rank-4 text-foreground',
+  4: 'bg-rank-4 text-rank-ink',
   5: 'bg-rank-5 text-rank-ink',
   6: 'bg-rank-6 text-rank-ink',
-  7: 'bg-rank-7 text-foreground',
-  8: 'bg-rank-8 text-foreground',
+  7: 'bg-rank-7 text-rank-ink',
+  8: 'bg-rank-8 text-rank-ink',
 };
 
 export function FormGuide({
@@ -143,7 +143,7 @@ export function FormGuide({
                         perf
                           ? (RANK_CLASSES[perf.rank] ??
                               'bg-muted text-foreground')
-                          : 'bg-muted/40 font-normal text-muted-foreground/40',
+                          : 'bg-muted/40 font-normal text-muted-foreground',
                       )}
                     >
                       {perf ? perf.rank : '-'}

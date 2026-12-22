@@ -41,7 +41,7 @@ export function SideNav() {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src='/better-draft.png' alt='' className='h-8 w-auto' />
-        <span className='bg-gradient-to-r from-[#00edfd] to-[#75fa95] bg-clip-text text-base font-bold tracking-tight text-transparent'>
+        <span className='bg-gradient-to-r from-brand-cyan to-brand-green bg-clip-text text-base font-bold tracking-tight text-transparent'>
           Better Draft
         </span>
       </Link>
@@ -67,7 +67,7 @@ export function SideNav() {
                 {isActive && (
                   <span
                     aria-hidden='true'
-                    className='absolute top-2 bottom-2 -left-3 w-[3px] rounded-full bg-gradient-to-b from-[#00edfd] to-[#75fa95]'
+                    className='absolute top-2 bottom-2 -left-3 w-[3px] rounded-full bg-gradient-to-b from-brand-cyan to-brand-green'
                   />
                 )}
                 {/* Solid white when inactive, matching `MobileNav` — see the
@@ -77,7 +77,7 @@ export function SideNav() {
                 <Icon
                   className={cn(
                     'h-4 w-4 shrink-0 transition-colors',
-                    isActive ? 'text-[#00edfd]' : 'text-white',
+                    isActive ? 'text-brand-cyan' : 'text-white',
                   )}
                 />
                 {link.name}
@@ -87,7 +87,9 @@ export function SideNav() {
         })}
       </ul>
 
-      <p className='px-3 pt-3 text-[10px] text-white/25'>Draft Cup · 2026/27</p>
+      <p className='px-3 pt-3 text-[10px] text-muted-foreground'>
+        Draft Cup · 2026/27
+      </p>
     </nav>
   );
 }

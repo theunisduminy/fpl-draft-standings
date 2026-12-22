@@ -24,7 +24,7 @@ const POSITION_CLASSES: Record<Position, string> = {
 
 export function SquadCard({ squad }: { squad: Squad }) {
   return (
-    <Card className='border-white/10 bg-[#2a0d33]'>
+    <Card className='border-white/10 bg-surface'>
       <CardHeader className='pb-3'>
         <div className='flex items-start justify-between gap-3'>
           <div className='min-w-0'>
@@ -36,7 +36,7 @@ export function SquadCard({ squad }: { squad: Squad }) {
             </CardTitle>
             <Link
               href={`/players/${squad.leagueEntry}`}
-              className='rounded-sm text-sm text-white/50 transition-colors hover:text-[#00edfd] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none'
+              className='rounded-sm text-sm text-white/50 transition-colors hover:text-brand-cyan focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none'
             >
               {squad.managerName}
             </Link>
@@ -44,7 +44,7 @@ export function SquadCard({ squad }: { squad: Squad }) {
           {squad.autoPickCount > 0 && (
             <Badge
               variant='outline'
-              className='shrink-0 border-white/10 bg-[#1a0520] text-xs text-white/50'
+              className='shrink-0 border-white/10 bg-surface-inset text-xs text-white/50'
               title='Picks made by the clock when time ran out'
             >
               <Zap className='mr-1 h-3 w-3' />
@@ -56,7 +56,7 @@ export function SquadCard({ squad }: { squad: Squad }) {
 
       <CardContent className='pt-0'>
         {squad.players.length === 0 ? (
-          <p className='py-4 text-center text-sm text-white/40'>
+          <p className='py-4 text-center text-sm text-muted-foreground'>
             No squad yet.
           </p>
         ) : (
@@ -92,7 +92,7 @@ function PlayerRow({ player }: { player: SquadPlayer }) {
 
       {/* Its own column, so the crests line up down the card rather than
           sitting wherever each name happens to end. */}
-      <span className='flex w-14 shrink-0 items-center gap-1.5 text-xs text-white/40'>
+      <span className='flex w-14 shrink-0 items-center gap-1.5 text-xs text-muted-foreground'>
         {player.clubCode !== null && (
           <ClubCrest
             code={player.clubCode}
@@ -107,7 +107,9 @@ function PlayerRow({ player }: { player: SquadPlayer }) {
 
       <span className='shrink-0 text-sm font-bold text-white tabular-nums'>
         {player.points}
-        <span className='ml-1 text-xs font-normal text-white/40'>pts</span>
+        <span className='ml-1 text-xs font-normal text-muted-foreground'>
+          pts
+        </span>
       </span>
     </li>
   );

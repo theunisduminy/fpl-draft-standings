@@ -14,8 +14,13 @@ import {
   type LeagueEntryId,
 } from '@/interfaces/fpl';
 import {
+  acquisitionFor,
   buildCodeByElement,
   draftForGameweek,
+  draftInForce,
+  draftRecord,
+  ownershipSpeaksFor,
+  planDraftSeeds,
   snapshotDueGameweeks,
   toDraftPickRow,
   toDraftPickRows,
@@ -384,5 +389,220 @@ describe('snapshotDueGameweeks', () => {
         currentGameweek: 8,
       }),
     ).toEqual([6]);
+  });
+});
+
+const ALICE = asEntryId(39781);
+const BOB = asEntryId(39782);
+const FEBRUARY_DONE = draft(32922, 24);
+const BOTH_DONE: DraftInfo[] = [AUGUST_DRAFT, FEBRUARY_DONE];
+
+/** Two rounds between two managers: the smallest whole draft. */
+function wholeDraft(draftId: number | undefined): DraftChoice[] {
+  return [ALICE, BOB, BOB, ALICE].map((entry, i) =>
+    choice({
+      draft: draftId,
+      entry,
+      element: asElementId(101 + i),
+      index: i + 1,
+      round: Math.floor(i / 2) + 1,
+    }),
+  );
+}
+
+const ALL_CODES = codeByElement(
+  [101, 102, 103, 104].map((id) => [id, asElementCode(id * 1000)]),
+);
+
+function plan(
+  choices: DraftChoice[],
+  overrides: Partial<Parameters<typeof planDraftSeeds>[0]> = {},
+) {
+  return planDraftSeeds({
+    leagueId: 8337,
+    drafts: BOTH_DONE,
+    choices,
+    seededDraftIds: new Set(),
+    entries: [ALICE, BOB],
+    codeByElement: ALL_CODES,
+    ...overrides,
+  });
+}
+
+const storedPick = (draftId: number, element: number, entry: EntryId) => ({
+  leagueId: 8337,
+  draftId,
+  draftIndex: element,
+  draftEvent: draftId === 8911 ? 1 : 24,
+  round: 1,
+  pick: 1,
+  entry,
+  elementId: element,
+  elementCode: element * 1000,
+  wasAuto: false,
+  secondsToPick: null,
+});
+
+describe('draftInForce', () => {
+  it('is the latest completed draft, even before its gameweek', () => {
+    expect(draftInForce(BOTH_DONE)?.id).toBe(32922);
+  });
+
+  it('ignores a draft that has not completed', () => {
+    const inProgress = { ...REDRAFT, draft_started: true };
+
+    expect(draftInForce([AUGUST_DRAFT, inProgress])?.id).toBe(8911);
+    expect(draftInForce([REDRAFT])).toBeNull();
+  });
+});
+
+describe('ownershipSpeaksFor', () => {
+  it('covers weeks under the latest started draft only', () => {
+    expect(ownershipSpeaksFor(DRAFTS, 23)).toBe(true);
+    expect(ownershipSpeaksFor(BOTH_DONE, 23)).toBe(false);
+    expect(ownershipSpeaksFor(BOTH_DONE, 24)).toBe(true);
+    expect(
+      ownershipSpeaksFor(
+        [AUGUST_DRAFT, { ...REDRAFT, draft_started: true }],
+        23,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe('planDraftSeeds', () => {
+  it('seeds February although August is unseeded and has no rows', () => {
+    const result = plan(wholeDraft(32922));
+
+    expect(result.seeds.map((seed) => seed.draftId)).toEqual([32922]);
+    expect(result.seeds[0]?.rows).toHaveLength(4);
+    expect(result.empty).toEqual([8911]);
+    expect(result.refused).toEqual([]);
+  });
+
+  it('seeds two drafts independently', () => {
+    const result = plan([...wholeDraft(8911), ...wholeDraft(32922)]);
+
+    expect(result.seeds.map((seed) => seed.draftId)).toEqual([8911, 32922]);
+  });
+
+  it('leaves a draft in progress alone', () => {
+    const result = plan(wholeDraft(32922), {
+      drafts: [AUGUST_DRAFT, { ...REDRAFT, draft_started: true }],
+    });
+
+    expect(result.seeds).toEqual([]);
+    expect(result.empty).toEqual([8911]);
+  });
+
+  it('skips a draft already seeded', () => {
+    const result = plan(wholeDraft(32922), {
+      seededDraftIds: new Set([8911, 32922]),
+    });
+
+    expect(result).toMatchObject({ seeds: [], empty: [], refused: [] });
+  });
+
+  it('never attributes choices that name no draft', () => {
+    const result = plan(wholeDraft(undefined));
+
+    expect(result.seeds).toEqual([]);
+    expect(result.unattributed).toBe(4);
+  });
+
+  it('stores nothing for a draft with one unresolvable code', () => {
+    const result = plan(wholeDraft(32922), {
+      codeByElement: codeByElement(
+        [101, 102, 103].map((id) => [id, asElementCode(id)]),
+      ),
+    });
+
+    expect(result.seeds).toEqual([]);
+    expect(result.refused).toEqual([
+      { draftId: 32922, reason: 'no code for element(s) 104' },
+    ]);
+  });
+
+  it('stores nothing for an incomplete or uneven round', () => {
+    const short = wholeDraft(32922).slice(0, 3);
+    const uneven = wholeDraft(32922).map((c) => ({ ...c, entry: ALICE }));
+    const repeated = wholeDraft(32922).map((c) => ({ ...c, index: 1 }));
+
+    for (const choices of [short, uneven, repeated]) {
+      const result = plan(choices);
+
+      expect(result.seeds).toEqual([]);
+      expect(result.refused.map((r) => r.draftId)).toEqual([32922]);
+    }
+  });
+});
+
+describe('draftRecord and acquisitionFor', () => {
+  const read = (
+    args: Partial<Parameters<typeof draftRecord>[0]> = {},
+    element = 101,
+  ) =>
+    acquisitionFor(
+      draftRecord({
+        draft: FEBRUARY_DONE,
+        drafts: BOTH_DONE,
+        stored: [],
+        live: [],
+        ...args,
+      }),
+      asElementId(element),
+      ALICE,
+    );
+
+  it('trusts stored picks: an undrafted owned player is a free agent', () => {
+    const stored = [storedPick(32922, 101, ALICE)];
+
+    expect(read({ stored, live: wholeDraft(32922) }, 102)).toEqual({
+      kind: 'free-agent',
+    });
+  });
+
+  it('reads only the draft in force when two are stored', () => {
+    const stored = [
+      storedPick(8911, 101, ALICE),
+      storedPick(32922, 101, BOB),
+      storedPick(8911, 102, ALICE),
+    ];
+
+    expect(read({ stored })).toMatchObject({ kind: 'acquired' });
+    expect(read({ stored }, 102)).toEqual({ kind: 'free-agent' });
+  });
+
+  it('does not show August picks as February’s', () => {
+    const stored = [storedPick(8911, 101, ALICE)];
+
+    expect(read({ stored, live: wholeDraft(8911) })).toEqual({
+      kind: 'unknown',
+    });
+    expect(read({ stored, live: wholeDraft(undefined) })).toEqual({
+      kind: 'unknown',
+    });
+  });
+
+  it('falls back to this draft’s live choices until it is stored', () => {
+    expect(
+      read({ live: [...wholeDraft(8911), ...wholeDraft(32922)] }),
+    ).toMatchObject({ kind: 'drafted' });
+  });
+
+  it('is unknown when August is missing everywhere', () => {
+    expect(read({ draft: AUGUST_DRAFT, drafts: DRAFTS })).toEqual({
+      kind: 'unknown',
+    });
+  });
+
+  it('accepts idless live choices while only one draft has completed', () => {
+    expect(
+      read({
+        draft: AUGUST_DRAFT,
+        drafts: DRAFTS,
+        live: wholeDraft(undefined),
+      }),
+    ).toMatchObject({ kind: 'drafted' });
   });
 });

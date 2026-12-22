@@ -37,16 +37,16 @@ export function PlayerSummaryCard({
       color: 'text-yellow-400',
     },
     {
-      icon: <Target className='h-5 w-5 text-[#00edfd]' />,
+      icon: <Target className='h-5 w-5 text-brand-cyan' />,
       label: 'F1 ranking',
       value: `#${player.f1_ranking || 'N/A'}`,
-      color: 'text-[#00edfd]',
+      color: 'text-brand-cyan',
     },
     {
-      icon: <Zap className='h-5 w-5 text-[#75fa95]' />,
+      icon: <Zap className='h-5 w-5 text-brand-green' />,
       label: 'Average points',
       value: stats.averagePoints,
-      color: 'text-[#75fa95]',
+      color: 'text-brand-green',
     },
     {
       icon: <Award className='h-5 w-5 text-emerald-400' />,
@@ -75,7 +75,7 @@ export function PlayerSummaryCard({
   ];
 
   return (
-    <Card className='h-full border-white/10 bg-[#2a0d33]'>
+    <Card className='h-full border-white/10 bg-surface'>
       <CardHeader className='pb-3'>
         <CardTitle className='text-base text-white md:text-lg'>
           Player stats
@@ -92,7 +92,7 @@ export function PlayerSummaryCard({
           {statItems.map((item) => (
             <div
               key={item.label}
-              className='rounded-md bg-[#1a0520] p-3 transition-colors hover:bg-[#1a0520]/80'
+              className='rounded-md bg-surface-inset p-3 transition-colors hover:bg-surface-inset/80'
             >
               <div className='mb-2 flex items-center gap-2'>
                 {item.icon}

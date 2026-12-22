@@ -52,7 +52,7 @@ export function PlayerPerformanceChart({
   const averagePoints = data.length > 0 ? totalPoints / data.length : 0;
 
   return (
-    <Card className='w-full border-white/10 bg-[#2a0d33]'>
+    <Card className='w-full border-white/10 bg-surface'>
       <CardHeader className='pb-2'>
         <CardTitle className='flex items-center justify-between text-base text-white md:text-lg'>
           <span>Gameweek performance</span>

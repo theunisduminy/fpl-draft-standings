@@ -58,7 +58,7 @@ export default async function ProfilePage() {
         title='Not on the league list'
         subtitle='Profiles are for the managers in this league'
       >
-        <Card className='max-w-4xl border-white/10 bg-[#2a0d33]'>
+        <Card className='max-w-4xl border-white/10 bg-surface'>
           <CardContent className='space-y-4 pt-4 md:pt-6'>
             <p className='text-sm text-white/60'>
               You are signed in, but your email address is not linked to a
@@ -169,7 +169,7 @@ async function ProfileBody({
       </div>
 
       <div className='grid gap-4 lg:grid-cols-3'>
-        <Card className='border-white/10 bg-[#2a0d33] lg:col-span-2'>
+        <Card className='border-white/10 bg-surface lg:col-span-2'>
           <CardHeader className='flex-row items-center justify-between space-y-0'>
             <CardTitle className='text-white'>Details</CardTitle>
             <AuthPanel signedIn />
@@ -184,7 +184,7 @@ async function ProfileBody({
           </CardContent>
         </Card>
 
-        <Card className='border-white/10 bg-[#2a0d33]'>
+        <Card className='border-white/10 bg-surface'>
           <CardHeader>
             <CardTitle className='text-white'>Your season</CardTitle>
           </CardHeader>
@@ -210,7 +210,7 @@ async function ProfileBody({
 
                 <Link
                   href={`/players/${user.leagueEntry}`}
-                  className='block pt-1 text-sm text-[#75fa95] hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none'
+                  className='block pt-1 text-sm text-brand-green hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none'
                 >
                   See your full season
                 </Link>
@@ -246,10 +246,10 @@ function IdentityCard({
   aside?: React.ReactNode;
 }) {
   return (
-    <Card className='border-white/10 bg-[#2a0d33]'>
+    <Card className='border-white/10 bg-surface'>
       <CardContent className='flex items-center justify-between gap-3 pt-4 md:pt-6'>
         <div className='min-w-0'>
-          <p className='text-xs text-white/40'>{label}</p>
+          <p className='text-xs text-muted-foreground'>{label}</p>
           <p className='truncate text-base font-bold text-white'>{children}</p>
         </div>
         {aside}
@@ -274,7 +274,7 @@ function Stat({
       <span
         className={cn(
           'text-lg font-bold',
-          accent ? 'text-[#ff8fa3]' : 'text-white',
+          accent ? 'text-brand-pink' : 'text-white',
         )}
       >
         {value}

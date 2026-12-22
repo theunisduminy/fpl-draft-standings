@@ -42,31 +42,31 @@ const ANNOTATION_STYLES: Record<
   { rail: string; swatch: string; label: string }
 > = {
   EU_CL: {
-    rail: 'border-l-[3px] border-l-[#00edfd]',
-    swatch: 'bg-[#00edfd]',
+    rail: 'border-l-[3px] border-l-brand-cyan',
+    swatch: 'bg-brand-cyan',
     label: 'Champions League',
   },
   EU_EL: {
-    rail: 'border-l-[3px] border-l-[#75fa95]',
-    swatch: 'bg-[#75fa95]',
+    rail: 'border-l-[3px] border-l-brand-green',
+    swatch: 'bg-brand-green',
     label: 'Europa League',
   },
   EU_UC: {
-    rail: 'border-l-[3px] border-l-[#75fa95]/60',
-    swatch: 'bg-[#75fa95]/60',
+    rail: 'border-l-[3px] border-l-brand-green/60',
+    swatch: 'bg-brand-green/60',
     label: 'Conference League',
   },
   EN_CH: {
-    rail: 'border-l-[3px] border-l-[#f87171]',
-    swatch: 'bg-[#f87171]',
+    rail: 'border-l-[3px] border-l-brand-red',
+    swatch: 'bg-brand-red',
     label: 'Relegation',
   },
 };
 
 const FORM_STYLES: Record<FormResult, string> = {
-  W: 'bg-[#75fa95]/20 text-[#75fa95]',
+  W: 'bg-brand-green/20 text-brand-green',
   D: 'bg-white/10 text-white/60',
-  L: 'bg-[#f87171]/20 text-[#f87171]',
+  L: 'bg-brand-red/20 text-brand-red',
 };
 
 const FORM_LABELS: Record<FormResult, string> = {
@@ -207,7 +207,7 @@ function visibleAnnotations(rows: LeagueTableRow[]): string[] {
 
 function FormGuide({ form, club }: { form: FormResult[]; club: string }) {
   if (form.length === 0) {
-    return <span className='text-xs text-white/30'>—</span>;
+    return <span className='text-xs text-muted-foreground'>—</span>;
   }
 
   return (
@@ -246,7 +246,7 @@ function Movement({ places }: { places: number | null }) {
     <span
       className={cn(
         'flex shrink-0 items-center text-[10px] font-semibold',
-        up ? 'text-[#75fa95]' : 'text-[#f87171]',
+        up ? 'text-brand-green' : 'text-brand-red',
       )}
     >
       <Icon className='h-3 w-3' aria-hidden='true' />
